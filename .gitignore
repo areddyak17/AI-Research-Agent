@@ -1,0 +1,15 @@
+.env
+**/.env
+venv/
+**/venv/
+node_modules/
+**/node_modules/
+chroma_db/
+**/chroma_db/
+__pycache__/
+**/__pycache__/
+.pytest_cache/
+dist/
+src-old/
+**/src-old/
+.DS_Store
