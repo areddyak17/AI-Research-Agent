@@ -92,11 +92,3 @@ User can ask follow-up questions (RAG chat)
 4. See `PINECONE_MIGRATION.md` to swap ChromaDB → Pinecone for the cloud deploy
 
 ---
-
-## Resume talking points
-
-- **RAG pipeline**: web search → scrape → chunk → embed → vector similarity retrieval → LLM synthesis
-- **Agentic tool use**: agent decides what to search, scrape, and retrieve
-- **ChromaDB → Pinecone**: local to cloud vector DB migration
-- **Flask + React**: same stack as ParkUp, extended with AI capabilities
-- **Prompt engineering**: structured output, citation formatting, conversation memory
