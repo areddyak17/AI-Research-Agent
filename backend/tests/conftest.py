@@ -68,7 +68,7 @@ class FakeGemini:
         self.prompts = []
         self.queue = []   # items: str answer, None (blocked), or Exception to raise
 
-    def generate_content(self, prompt):
+    def generate_content(self, prompt, **kwargs):
         self.prompts.append(prompt)
         item = self.queue.pop(0) if self.queue else "Fake answer [Source 1]"
         if isinstance(item, Exception):

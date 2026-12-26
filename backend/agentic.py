@@ -18,6 +18,7 @@ retrieve, generate), so agent.py doesn't need to change.
 """
 import json
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 from agent import topic_id_for, GROUNDING_RULES
@@ -26,7 +27,7 @@ MAX_SUB_QUESTIONS = 4
 MAX_QUERIES_PER_ROUND = 3
 MAX_EXTRA_ROUNDS = 2          # how many times the agent may decide to search again
 RESULTS_PER_QUERY = 4
-MAX_NEW_PAGES_PER_ROUND = 8
+MAX_NEW_PAGES_PER_ROUND = 5
 EVIDENCE_CHUNKS_PER_QUESTION = 3
 EVIDENCE_PREVIEW_CHARS = 350
 
@@ -81,6 +82,9 @@ def _clean_list(value, limit, max_len=160):
             break
     return out
 
+def log(message):
+    """Prints each agent step in the backend terminal, so you can see where it is."""
+    print(f"[agent {time.strftime('%H:%M:%S')}] {message}", flush=True)
 
 class DeepResearcher:
     def __init__(self, base):
@@ -248,14 +252,18 @@ Write the summary now, with inline [Source N] citations."""
         topic_id = topic_id_for(topic)
         trace = []
 
+        log(f"planning: {topic}")
         sub_questions, queries = self._plan(topic)
+        log(f"plan ready: {len(sub_questions)} sub-questions, queries={queries}")
         trace.append({"step": "plan", "sub_questions": sub_questions, "queries": queries})
 
         seen_urls, used_queries = set(), []
         all_sources, all_failed = [], []
         for round_no in range(1, MAX_EXTRA_ROUNDS + 2):
             used_queries += queries
+            log(f"search round {round_no}: {queries}")
             added, failed = self._gather(queries, topic, topic_id, seen_urls)
+            log(f"search round {round_no} done: {len(added)} new sources, {len(failed)} skipped")
             all_sources += added
             all_failed += failed
             trace.append({
@@ -270,7 +278,9 @@ Write the summary now, with inline [Source N] citations."""
             if not all_sources and round_no > 1:
                 break
 
+            log("checking the evidence")
             decision = self._reflect(topic, sub_questions, topic_id, used_queries)
+            log(f"decision: {decision['action']} ({decision['reason']})")
             trace.append({"step": "reflect", **decision})
             if decision["action"] != "search":
                 break
@@ -297,6 +307,8 @@ Write the summary now, with inline [Source N] citations."""
                                         "Try rephrasing it or making it more specific."),
                     "sources": [], "chunks_used": 0}
 
+        log(f"writing the summary from {len(all_sources)} sources")
         summary, sources, n_chunks = self._write(topic, sub_questions, topic_id)
+        log("done")
         trace.append({"step": "write", "sources_cited": len(sources)})
         return {**base, "summary": summary, "sources": sources, "chunks_used": n_chunks}

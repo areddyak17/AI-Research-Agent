@@ -66,7 +66,7 @@ class ResearchAgent:
         """Call Gemini with backoff on rate limits; never crash on a blocked response."""
         for attempt in range(retries):
             try:
-                response = gemini_model.generate_content(prompt)
+                response = gemini_model.generate_content(prompt, request_options={"timeout": 60})
                 try:
                     return response.text
                 except ValueError:
@@ -142,7 +142,7 @@ class ResearchAgent:
     def _scrape_page(self, url):
         """Return clean article text, or "" if the page is blocked, not HTML, or mostly boilerplate."""
         try:
-            resp = requests.get(url, headers=BROWSER_HEADERS, timeout=10)
+            resp = requests.get(url, headers=BROWSER_HEADERS, timeout=6)
             if resp.status_code != 200:
                 return ""
             if "text/html" not in resp.headers.get("Content-Type", ""):
